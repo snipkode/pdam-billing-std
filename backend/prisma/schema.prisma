@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Generic Master Management
+model StdHeader {
+  fieldCode   String      @id
+  fieldName   String
+  moduleName  String?
+  isActive    String      @default("Y") // 'Y' or 'N'
+  details     StdDetail[]
+  
+  createdAt   DateTime    @default(now())
+  createdBy   String      @default("SYSTEM")
+  updatedAt   DateTime    @updatedAt
+  updatedBy   String?
+
+  @@map("std_header")
+}
+
+model StdDetail {
+  fieldCodeDt String
+  fieldCode   String
+  description String
+  isActive    String      @default("Y")
+  
+  // Optional extensions for configuration
+  extNumber1  Float?
+  extNumber2  Float?
+  extString1  String?
+  extString2  String?
+
+  header      StdHeader   @relation(fields: [fieldCode], references: [fieldCode])
+  
+  // Relations to other entities
+  customers   Customer[]  @relation("CustomerGroup")
+  billings    Billing[]   @relation("BillingStatus")
+
+  createdAt   DateTime    @default(now())
+  createdBy   String      @default("SYSTEM")
+  updatedAt   DateTime    @updatedAt
+  updatedBy   String?
+
+  @@id([fieldCode, fieldCodeDt])
+  @@map("std_detail")
+}
+
+// PDAM Entities
+model Customer {
+  id              String    @id @default(uuid())
+  name            String
+  address         String
+  customerGroupCode String
+  customerGroup   StdDetail @relation("CustomerGroup", fields: [customerGroupFieldCode, customerGroupCode], references: [fieldCode, fieldCodeDt])
+  customerGroupFieldCode String @default("CUST_GRP")
+
+  billings        Billing[]
+
+  createdAt       DateTime  @default(now())
+  createdBy       String    @default("SYSTEM")
+  updatedAt       DateTime  @updatedAt
+  updatedBy       String?
+
+  @@map("customer")
+}
+
+model Billing {
+  id              String    @id @default(uuid())
+  customerId      String
+  customer        Customer  @relation(fields: [customerId], references: [id])
+  
+  period          String    // YYYYMM
+  prevRead        Float
+  currRead        Float
+  usage           Float
+  
+  tariffPerM3     Float
+  totalAmount     Float
+  
+  statusFieldCode String    @default("BILL_STS")
+  statusCode      String
+  status          StdDetail @relation("BillingStatus", fields: [statusFieldCode, statusCode], references: [fieldCode, fieldCodeDt])
+
+  createdAt       DateTime  @default(now())
+  createdBy       String    @default("SYSTEM")
+  updatedAt       DateTime  @updatedAt
+  updatedBy       String?
+
+  @@map("billing")
+}
